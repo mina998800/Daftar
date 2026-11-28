@@ -17,7 +17,7 @@ e_party:'اختار الطرف',e_lines:'أضف صنف واحد على الأق�
 saved:'تم الحفظ',tb_ok:'الميزان متوازن',tb_bad:'الميزان غير متوازن',net_profit:'صافي الربح',net_loss:'صافي الخسارة',
 rev:'الإيرادات',cogs:'تكلفة البضاعة المباعة',gp:'مجمل الربح',opex:'المصروفات التشغيلية',assets:'الأصول',liab:'الخصوم',equity:'حقوق الملكية',cur_p:'أرباح الفترة',tot_a:'إجمالي الأصول',tot_le:'إجمالي الخصوم وحقوق الملكية',
 sale_inv:'فاتورة بيع',purch_inv:'فاتورة شراء',reset:'إعادة بيانات التجربة',reset_q:'هتمسح كل بياناتك وترجع بيانات التجربة. متأكد؟',demo:'بيانات تجريبية',
-cur:'ج.م',lang:'English',
+cur:'ج.م',lang:'English',avail:'المتاح',left:'المتبقي',linetot:'إجمالي السطر',e_over:'المبلغ المدفوع أكبر من إجمالي الفاتورة',e_stock2:'الكمية أكبر من المتاح في المخزن',e_row:'في سطر ناقص: اختار الصنف واكتب الكمية والسعر',
 A1000:'النقدية والخزينة',A1100:'العملاء',A1200:'المخزون',A1300:'ضريبة مدخلات',A2000:'الموردون',A2100:'ضريبة مخرجات',A3000:'رأس المال',A4000:'إيرادات المبيعات',A5000:'تكلفة البضاعة المباعة',A6000:'إيجار',A6100:'مرتبات وأجور',A6200:'كهرباء ومياه وإنترنت',A6300:'مصروفات أخرى',
 opening:'رصيد افتتاحي - رأس المال',je_sale:'فاتورة بيع',je_purch:'فاتورة شراء',je_pay:'دفعة على فاتورة',inv_no:'فاتورة رقم',from:'من',to:'إلى',kg:'كجم',pc:'قطعة',lt:'لتر',bx:'علبة'},
 en:{app:'Daftar',dash:'Dashboard',sales:'Sales invoices',purch:'Purchase invoices',cust:'Customers',supp:'Suppliers',items:'Inventory',exp:'Expenses',jour:'Journal',tb:'Trial balance',is:'Income statement',bs:'Balance sheet',more:'Reports',main:'MAIN',data:'DATA',
@@ -35,7 +35,7 @@ e_party:'Pick the party',e_lines:'Add at least one item',e_stock:'Not enough sto
 saved:'Saved',tb_ok:'Trial balance is balanced',tb_bad:'Trial balance is out of balance',net_profit:'Net profit',net_loss:'Net loss',
 rev:'Revenue',cogs:'Cost of goods sold',gp:'Gross profit',opex:'Operating expenses',assets:'Assets',liab:'Liabilities',equity:'Equity',cur_p:'Current period profit',tot_a:'Total assets',tot_le:'Total liabilities and equity',
 sale_inv:'Sales invoice',purch_inv:'Purchase invoice',reset:'Reset demo data',reset_q:'This erases your data and restores the demo data. Sure?',demo:'Demo data',
-cur:'EGP',lang:'العربية',
+cur:'EGP',lang:'العربية',avail:'Available',left:'Left',linetot:'Line total',e_over:'Paid amount is more than the invoice total',e_stock2:'Quantity is more than the stock on hand',e_row:'A line is incomplete: pick the item and enter qty and price',
 A1000:'Cash',A1100:'Accounts receivable',A1200:'Inventory',A1300:'Input VAT',A2000:'Accounts payable',A2100:'Output VAT',A3000:'Capital',A4000:'Sales revenue',A5000:'Cost of goods sold',A6000:'Rent',A6100:'Salaries',A6200:'Utilities and internet',A6300:'Other expenses',
 opening:'Opening balance - capital',je_sale:'Sales invoice',je_purch:'Purchase invoice',je_pay:'Payment on invoice',inv_no:'Invoice no.',from:'From',to:'To',kg:'kg',pc:'pc',lt:'L',bx:'box'}};
 var ACC=[['1000','a'],['1100','a'],['1200','a'],['1300','a'],['2000','l'],['2100','l'],['3000','e'],['4000','r'],['5000','x'],['6000','x'],['6100','x'],['6200','x'],['6300','x']];
@@ -57,18 +57,18 @@ function post(date,desc,ref,lines){
   lines=lines.filter(function(l){return l[1]||l[2]}).map(function(l){return {acc:l[0],dr:r2(l[1]||0),cr:r2(l[2]||0)}});
   S.journal.push({id:uid(),date:date,desc:desc,ref:ref||'',lines:lines});
 }
-function sumInv(lines,rate){var sub=0;lines.forEach(function(l){sub+=l.qty*l.price});sub=r2(sub);var vat=r2(sub*rate/100);return {sub:sub,vat:vat,total:r2(sub+vat)}}
+function sumInv(lines,rate){var sub=0;lines.forEach(function(l){sub+=r2(l.qty*l.price)});sub=r2(sub);var vat=r2(sub*rate/100);return {sub:sub,vat:vat,total:r2(sub+vat)}}
 function addInvoice(type,date,partyId,lines,rate,paid){
   var inv={id:uid(),type:type,no:0,date:date,partyId:partyId,lines:lines,rate:rate,paid:0,cogs:0};
   var tt=sumInv(lines,rate);inv.sub=tt.sub;inv.vat=tt.vat;inv.total=tt.total;
   paid=Math.min(r2(paid||0),inv.total);inv.paid=paid;
   var cnt=S.invoices.filter(function(x){return x.type===type}).length;inv.no=(type==='sale'?'S-':'P-')+String(1001+cnt);
   if(type==='sale'){
-    var cg=0;lines.forEach(function(l){var it=itemById(l.itemId);cg+=l.qty*it.cost;it.qty=r2(it.qty-l.qty);l.cost=it.cost});
+    var cg=0;lines.forEach(function(l){var it=itemById(l.itemId);var c=it.qty>0?(l.qty>=it.qty?it.val:r2(l.qty*it.val/it.qty)):0;cg+=c;it.val=r2(it.val-c);it.qty=r2(it.qty-l.qty);it.cost=it.qty>0?r2(it.val/it.qty):it.cost;l.cost=l.qty?r2(c/l.qty):0});
     inv.cogs=r2(cg);
     post(date,t('je_sale')+' '+inv.no,inv.id,[['1000',paid,0],['1100',r2(inv.total-paid),0],['4000',0,inv.sub],['2100',0,inv.vat],['5000',inv.cogs,0],['1200',0,inv.cogs]]);
   }else{
-    lines.forEach(function(l){var it=itemById(l.itemId);var nq=it.qty+l.qty;it.cost=nq>0?r2((it.qty*it.cost+l.qty*l.price)/nq):l.price;it.qty=r2(nq)});
+    lines.forEach(function(l){var it=itemById(l.itemId);it.val=r2(it.val+r2(l.qty*l.price));it.qty=r2(it.qty+l.qty);it.cost=it.qty>0?r2(it.val/it.qty):l.price});
     post(date,t('je_purch')+' '+inv.no,inv.id,[['1200',inv.sub,0],['1300',inv.vat,0],['1000',0,paid],['2000',0,r2(inv.total-paid)]]);
   }
   S.invoices.push(inv);return inv;
@@ -87,7 +87,7 @@ function seed(){
   C.forEach(function(c){S.customers.push({id:uid(),name:c[0],phone:c[1]})});
   Su.forEach(function(c){S.suppliers.push({id:uid(),name:c[0],phone:c[1]})});
   var I=[['أرز مصري','RC-01','kg',22,32],['زيت عباد الشمس','OL-02','lt',58,78],['سكر','SG-03','kg',24,31],['شاي','TE-04','bx',45,62],['مكرونة','PS-05','pc',9,13],['صلصة طماطم','TS-06','bx',12,18]];
-  I.forEach(function(i){S.items.push({id:uid(),name:i[0],sku:i[1],unit:i[2],cost:0,qty:0,price:i[4],_c:i[3]})});
+  I.forEach(function(i){S.items.push({id:uid(),name:i[0],sku:i[1],unit:i[2],cost:0,val:0,qty:0,price:i[4],_c:i[3]})});
   post('2026-06-01',t('opening'),'',[['1000',1500000,0],['3000',0,1500000]]);
   var it=S.items,cu=S.customers,su=S.suppliers;
   function P(d,s,arr,paid){var m=d<'2026-07'?7:14;addInvoice('purchase',d,su[s].id,arr.map(function(a){return {itemId:it[a[0]].id,qty:a[1]*m,price:it[a[0]]._c*a[2]}}),14,paid*m)}
@@ -117,7 +117,7 @@ function seed(){
   S.journal.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
   save();
 }
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.journal)seed()}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.journal)seed();else S.items.forEach(function(i){if(i.val==null)i.val=r2(i.qty*i.cost)})}
 /* ---------- calculations ---------- */
 function bal(){var b={};ACC.forEach(function(a){b[a[0]]={dr:0,cr:0}});S.journal.forEach(function(j){j.lines.forEach(function(l){b[l.acc].dr+=l.dr;b[l.acc].cr+=l.cr})});return b}
 function net(b,a){return r2(b[a].dr-b[a].cr)}
@@ -187,7 +187,7 @@ function partyList(type){
 }
 V_.cust=function(){partyList('sale')};V_.supp=function(){partyList('purchase')};
 V_.items=function(){
-  var tv=0,rows=S.items.map(function(i){var v=r2(i.qty*i.cost);tv+=v;return '<tr data-s="'+esc((i.name+' '+i.sku).toLowerCase())+'"><td><b>'+esc(i.name)+'</b></td><td class="n">'+esc(i.sku)+'</td><td>'+t(i.unit)+'</td><td class="n '+(i.qty<400?'neg':'')+'">'+fmt(i.qty,0)+'</td><td class="n">'+fmt(i.cost)+'</td><td class="n">'+fmt(i.price)+'</td><td class="n">'+fmt(v)+'</td></tr>'});
+  var tv=0,rows=S.items.map(function(i){var v=i.val;tv+=v;return '<tr data-s="'+esc((i.name+' '+i.sku).toLowerCase())+'"><td><b>'+esc(i.name)+'</b></td><td class="n">'+esc(i.sku)+'</td><td>'+t(i.unit)+'</td><td class="n '+(i.qty<400?'neg':'')+'">'+fmt(i.qty,0)+'</td><td class="n">'+fmt(i.cost)+'</td><td class="n">'+fmt(i.price)+'</td><td class="n">'+fmt(v)+'</td></tr>'});
   $('#view').innerHTML=toolbar('<button class="btn ghost" data-a="xl" data-r="items">'+t('xl')+'</button><button class="btn ghost" data-a="print">'+t('print')+'</button><button class="btn" data-a="newitem">+ '+t('new_item')+'</button>',1)+'<div class="card" id="rep"><h3>'+t('items')+'</h3>'+table([[t('item')],[t('sku'),1],[t('unit')],[t('qty'),1],[t('cost'),1],[t('sellp'),1],[t('value'),1]],rows,'<tr><td colspan="6">'+t('total')+'</td><td class="n">'+fmt(tv)+'</td></tr>')+'</div>';
 };
 V_.exp=function(){
@@ -231,22 +231,30 @@ function newInv(type){
 }
 function addLine(){
   var d=document.createElement('div');d.className='ln';
-  var o=S.items.map(function(i){return [i.id,i.name+(S._t==='sale'?' ('+fmt(i.qty,0)+')':'')]});
-  d.innerHTML='<select class="in it">'+opts(o,t('sel_item'))+'</select><input class="in q" type="number" min="0" step="any" value="1" placeholder="'+t('qty')+'"><input class="in p" type="number" min="0" step="0.01" placeholder="'+t('price')+'"><div class="tot">0.00</div><button class="x" data-a="rmline">×</button>';
+  var o=S.items.map(function(i){return [i.id,i.name+(S._t==='sale'?' ('+t('avail')+' '+fmt(i.qty,0)+')':'')]});
+  d.innerHTML='<div class="it"><select class="in sel">'+opts(o,t('sel_item'))+'</select></div><div><span class="lb">'+t('qty')+'</span><input class="in q" type="number" min="0" step="any" value="1" inputmode="decimal"><span class="hint"></span></div><div><span class="lb">'+t('price')+'</span><input class="in p" type="number" min="0" step="0.01" inputmode="decimal"></div><div><span class="lb">'+t('linetot')+'</span><div class="tot">0.00</div></div><button class="x" data-a="rmline">×</button>';
   $('#lines').appendChild(d);
 }
+function stockUsed(){var u={};document.querySelectorAll('#lines .ln').forEach(function(r){var id=$('.sel',r).value;if(id)u[id]=(u[id]||0)+(+$('.q',r).value||0)});return u}
 function calc(){
-  var sub=0;document.querySelectorAll('#lines .ln').forEach(function(r){var q=+$('.q',r).value||0,p=+$('.p',r).value||0;$('.tot',r).textContent=fmt(q*p);sub+=q*p});
-  var rate=+$('#fv').value,vat=sub*rate/100;
-  $('#sum').innerHTML='<div><span>'+t('sub')+'</span><span>'+fmt(sub)+'</span></div><div><span>'+t('vat')+'</span><span>'+fmt(vat)+'</span></div><div class="t"><span>'+t('grand')+'</span><span>'+fmt(sub+vat)+'</span></div>';
+  var sub=0,used=S._t==='sale'?stockUsed():null,bad=false;
+  document.querySelectorAll('#lines .ln').forEach(function(r){
+    var q=+$('.q',r).value||0,p=+$('.p',r).value||0,lt=r2(q*p),id=$('.sel',r).value,h=$('.hint',r);
+    $('.tot',r).textContent=fmt(lt);sub+=lt;
+    if(used&&id){var it=itemById(id),left=r2(it.qty-used[id]);h.textContent=t('avail')+': '+fmt(it.qty,0)+' | '+t('left')+': '+fmt(left,0);h.className='hint'+(left<0?' bad':'');if(left<0)bad=true}else if(h){h.textContent='';}
+  });
+  sub=r2(sub);var rate=+$('#fv').value,vat=r2(sub*rate/100),tot=r2(sub+vat),paid=+$('#fpaid').value||0,over=paid>tot+.001;
+  $('#sum').innerHTML='<div><span>'+t('sub')+'</span><span>'+fmt(sub)+'</span></div><div><span>'+t('vat')+' '+rate+'%</span><span>'+fmt(vat)+'</span></div><div class="t"><span>'+t('grand')+'</span><span>'+fmt(tot)+'</span></div><div><span>'+t('paid')+'</span><span>'+fmt(paid)+'</span></div><div class="'+(over?'bad':'')+'"><span>'+t('due')+'</span><span>'+fmt(tot-paid)+'</span></div>'+(over?'<div class="bad"><span>'+t('e_over')+'</span></div>':'')+(bad?'<div class="bad"><span>'+t('e_stock2')+'</span></div>':'');
 }
 function saveInv(type){
   var pid=+$('#fp').value;if(!pid&&type!=='sale'){return toast(t('e_party'))}if(!pid){return toast(t('e_party'))}
   var lines=[],need={};
-  document.querySelectorAll('#lines .ln').forEach(function(r){var id=+$('.it',r).value,q=+$('.q',r).value,p=+$('.p',r).value;if(id&&q>0&&p>=0){lines.push({itemId:id,qty:q,price:p});need[id]=(need[id]||0)+q}});
+  var badrow=false;document.querySelectorAll('#lines .ln').forEach(function(r){var id=+$('.sel',r).value,q=+$('.q',r).value,p=+$('.p',r).value;if(!id&&!(q>0&&p>0))return;if(!id||!(q>0)||!(p>=0)||$('.p',r).value===''){badrow=true;return}lines.push({itemId:id,qty:q,price:p});need[id]=(need[id]||0)+q});
+  if(badrow)return toast(t('e_row'));
   if(!lines.length)return toast(t('e_lines'));
   if(type==='sale'){for(var k in need){var it=itemById(k);if(it.qty<need[k]){return toast(t('e_stock')+': '+it.name)}}}
-  addInvoice(type,$('#fd').value||today(),pid,lines,+$('#fv').value,+$('#fpaid').value||0);
+  var tt=sumInv(lines,+$('#fv').value),pd=+$('#fpaid').value||0;if(pd<0||pd>tt.total+.001)return toast(t('e_over'));
+  addInvoice(type,$('#fd').value||today(),pid,lines,+$('#fv').value,pd);
   save();closeM();toast(t('saved'));render();
 }
 function viewInv(id){
@@ -275,7 +283,7 @@ document.addEventListener('click',function(e){
   else if(a==='saveinv')saveInv(ty);else if(a==='closem')closeM();else if(a==='view')viewInv(id);
   else if(a==='paynow'){var inv=S.invoices.filter(function(x){return x.id==id})[0],am=+$('#payamt').value;if(!(am>0))return toast(t('e_amt'));payInvoice(inv,am,'2026-11-28');save();closeM();toast(t('saved'));render()}
   else if(a==='newparty')newParty(ty);else if(a==='saveparty'){var nm=$('#fn').value.trim();if(!nm)return toast(t('e_name'));(ty==='sale'?S.customers:S.suppliers).push({id:uid(),name:nm,phone:$('#fph').value.trim()});save();closeM();toast(t('saved'));render()}
-  else if(a==='newitem')newItem();else if(a==='saveitem'){var nm2=$('#fn').value.trim();if(!nm2)return toast(t('e_name'));S.items.push({id:uid(),name:nm2,sku:$('#fsku').value.trim(),unit:$('#fu').value,cost:0,qty:0,price:+$('#fpr').value||0});save();closeM();toast(t('saved'));render()}
+  else if(a==='newitem')newItem();else if(a==='saveitem'){var nm2=$('#fn').value.trim();if(!nm2)return toast(t('e_name'));S.items.push({id:uid(),name:nm2,sku:$('#fsku').value.trim(),unit:$('#fu').value,cost:0,val:0,qty:0,price:+$('#fpr').value||0});save();closeM();toast(t('saved'));render()}
   else if(a==='newexp')newExp();else if(a==='saveexp'){var am2=+$('#fam').value;if(!(am2>0))return toast(t('e_amt'));var ds=$('#fn').value.trim()||t('A'+$('#fa').value);post($('#fd').value||today(),ds,'exp',[[$('#fa').value,am2,0],['1000',0,am2]]);save();closeM();toast(t('saved'));render()}
   else if(a==='newje')newJe();else if(a==='saveje'){var am3=+$('#fam').value,dr=$('#fdr').value,cr=$('#fcr').value;if(!(am3>0))return toast(t('e_amt'));if(dr===cr)return toast(t('e_je'));post($('#fd').value||today(),$('#fn').value.trim()||t('new_je'),'man',[[dr,am3,0],[cr,0,am3]]);save();closeM();toast(t('saved'));render()}
   else if(a==='print'){var r=$('#rep');if(r)printEl(r.innerHTML)}
@@ -284,11 +292,11 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('input',function(e){
   if(e.target.id==='flt'){var q=e.target.value.toLowerCase();document.querySelectorAll('#rep tbody tr[data-s]').forEach(function(r){r.style.display=r.dataset.s.indexOf(q)>-1?'':'none'})}
-  else if(e.target.closest&&e.target.closest('#lines'))calc();
+  else if(e.target.closest&&(e.target.closest('#lines')||e.target.id==='fpaid'))calc();
 });
 document.addEventListener('change',function(e){
-  if(e.target.id==='fv')calc();
-  if(e.target.classList&&e.target.classList.contains('it')){var it=itemById(e.target.value),p=$('.p',e.target.parentNode);if(it&&p&&!p.value)p.value=S._t==='sale'?it.price:(it.cost||'');calc()}
+  if(e.target.id==='fv'||e.target.id==='fpaid')calc();
+  if(e.target.classList&&e.target.classList.contains('sel')){var it=itemById(e.target.value),row=e.target.closest('.ln'),p=$('.p',row);if(it&&p)p.value=S._t==='sale'?it.price:(it.cost||'');calc()}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
 $('#langBtn').addEventListener('click',function(){setLang(lang==='ar'?'en':'ar')});

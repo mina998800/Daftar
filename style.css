@@ -83,7 +83,11 @@ select.in option{background:#14102a;color:#fff}
 .f label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:4px}
 .f .full{grid-column:1/-1}
 .lines{margin:14px 0 6px}
-.ln{display:grid;grid-template-columns:2.2fr .8fr 1fr 1fr 32px;gap:8px;margin-bottom:8px;align-items:center}
+.ln{display:grid;grid-template-columns:2.2fr .8fr 1fr 1fr 32px;gap:8px;margin-bottom:12px;align-items:start}
+.ln .lb{display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px}
+.ln .hint{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}.hint.bad,.sum .bad{color:var(--bad)!important}
+.ln .tot{padding:9px 4px}
+.ln .x{margin-top:19px}
 .ln .tot{direction:ltr;text-align:end;font-weight:700}
 .x{border:0;background:rgba(255,107,139,.15);color:var(--bad);border-radius:9px;height:32px;cursor:pointer;font-weight:900}
 .sum{margin-inline-start:auto;max-width:300px;margin-top:12px}
@@ -114,8 +118,7 @@ select.in option{background:#14102a;color:#fff}
  .main{padding:0 14px 96px}
  .logo-m{display:block}.top h2{font-size:21px}
  .cols{grid-template-columns:1fr}
- .ln{grid-template-columns:1fr 1fr 1fr 32px}.ln .it{grid-column:1/-1}
- .ln .tot{display:none}
+ .ln{grid-template-columns:1fr 1fr 1.2fr 32px;padding-bottom:10px;border-bottom:1px solid var(--line)}.ln .it{grid-column:1/-1}
  .f{grid-template-columns:1fr}
  .kpi .v{font-size:21px}
  .kpis{grid-template-columns:repeat(2,1fr)}
